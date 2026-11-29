@@ -1,7 +1,8 @@
-// Jembatan Runtuh — src/physics.js
+// Jembatan Runtuh: Badai & Kereta Barang — src/physics.js
 // Own verlet physics engine, no library. Points, distance constraints
-// (planks break under strain, ropes only pull), and circle bodies
-// (cart wheels, wrecking ball) that collide with beams and the ground.
+// (wood planks snap under strain, steel holds much longer, ropes only
+// pull), circle bodies (train wheels, wrecking ball) that collide with
+// beams and the ground, and a TNT blast that shatters nearby beams.
 (function () {
   'use strict';
 
@@ -18,22 +19,28 @@
     if (this.pinned) return;
     var vx = (this.x - this.px) * AIR;
     var vy = (this.y - this.py) * AIR;
-    this.px = this.x; this.py = this.y;
+    // Wind is a drift, not momentum: record the previous position ahead
+    // by the wind so a steady wind moves a free point at the wind speed
+    // instead of accelerating it without limit (AIR is near 1, so a
+    // constant push would otherwise run away to 200x the wind).
+    this.px = this.x + (wind || 0); this.py = this.y;
     this.x += vx + (wind || 0);
     this.y += vy + GRAVITY;
   };
 
-  // A beam: a rigid-ish link between two points. Planks snap when the
-  // strain (relative stretch) passes their limit; ropes only resist
-  // being pulled apart, never being pushed together.
+  // A beam: a link between two points. Wood snaps when its strain passes
+  // 0.055; steel holds to 0.12. Ropes only resist being pulled apart,
+  // never being pushed together, so a rope stay crossing the train's path
+  // can never act as a wall.
   function Beam(a, b, kind) {
     this.a = a; this.b = b;
-    this.kind = kind || 'plank'; // 'plank' | 'rope' | 'chassis'
+    this.kind = kind || 'plank'; // 'plank' | 'steel' | 'rope' | 'chassis'
     var dx = b.x - a.x, dy = b.y - a.y;
     this.rest = Math.sqrt(dx * dx + dy * dy);
     this.strain = 0;
     this.broken = false;
-    this.breakAt = this.kind === 'plank' ? 0.055 : Infinity;
+    this.breakAt = this.kind === 'plank' ? 0.055
+      : this.kind === 'steel' ? 0.12 : Infinity;
   }
   Beam.prototype.solve = function () {
     if (this.broken) return;
@@ -52,7 +59,7 @@
     this.b.y -= cy * this.b.invMass;
   };
 
-  // A rolling / swinging circle: cart wheels and the wrecking ball.
+  // A rolling / swinging circle: train wheels and the wrecking ball.
   function Circle(x, y, r, invMass) {
     this.x = x; this.y = y;
     this.px = x; this.py = y;
@@ -62,12 +69,14 @@
   Circle.prototype.step = function (wind) {
     var vx = (this.x - this.px) * AIR;
     var vy = (this.y - this.py) * AIR;
-    this.px = this.x; this.py = this.y;
+    // same wind bookkeeping as Point.step: drift, not momentum
+    this.px = this.x + (wind || 0); this.py = this.y;
     this.x += vx + (wind || 0);
     this.y += vy + GRAVITY;
   };
 
-  // Push a circle out of a beam segment (planks have thickness).
+  // Push a circle out of a beam segment (planks and steel have thickness).
+  // Wheels only collide with solid beams, never ropes.
   function collideCircleBeam(c, beam, thickness) {
     if (beam.broken) return false;
     var ax = beam.a.x, ay = beam.a.y, bx = beam.b.x, by = beam.b.y;
@@ -113,10 +122,66 @@
     return (x < this.gapLeft || x > this.gapRight) ? this.groundY : this.floorY;
   };
 
+  // TNT blast: shatter wood beams inside the radius (steel only when very
+  // close), and shove every loose point away from the blast centre.
+  World.prototype.blast = function (x, y, radius, power) {
+    var i, b, p;
+    var broke = [];
+    for (i = 0; i < this.beams.length; i++) {
+      b = this.beams[i];
+      if (b.broken || b.kind === 'rope' || b.kind === 'chassis') continue;
+      var mx = (b.a.x + b.b.x) / 2, my = (b.a.y + b.b.y) / 2;
+      var d = Math.hypot(mx - x, my - y);
+      var killR = b.kind === 'steel' ? radius * 0.55 : radius;
+      if (d < killR) { b.broken = true; broke.push(b); }
+    }
+    for (i = 0; i < this.points.length; i++) {
+      p = this.points[i];
+      if (p.pinned) continue;
+      var dx = p.x - x, dy = p.y - y;
+      var dist = Math.hypot(dx, dy) || 0.0001;
+      if (dist < radius * 1.2) {
+        var f = (1 - dist / (radius * 1.2)) * (power || 3.5);
+        p.px -= (dx / dist) * f;
+        p.py -= (dy / dist) * f;
+      }
+    }
+    for (i = 0; i < this.circles.length; i++) {
+      var c = this.circles[i];
+      var cdx = c.x - x, cdy = c.y - y;
+      var cdist = Math.hypot(cdx, cdy) || 0.0001;
+      if (cdist < radius * 1.2) {
+        var cf = (1 - cdist / (radius * 1.2)) * (power || 3.5);
+        c.px -= (cdx / cdist) * cf;
+        c.py -= (cdy / cdist) * cf;
+      }
+    }
+    if (this.onBreak) {
+      for (i = 0; i < broke.length; i++) this.onBreak(broke[i]);
+    }
+    return broke.length;
+  };
+
   World.prototype.step = function () {
     var i, p, c, b;
     for (i = 0; i < this.points.length; i++) this.points[i].step(this.wind);
     for (i = 0; i < this.circles.length; i++) this.circles[i].step(this.wind);
+    // stability clamp: no point or circle may move more than 14px in a
+    // frame, so a blast + coupling slingshot can never rocket the train
+    // out of the sky (falling speed stays under this)
+    var MAXV = 14;
+    for (i = 0; i < this.points.length; i++) {
+      p = this.points[i];
+      var pvx = p.x - p.px, pvy = p.y - p.py;
+      if (pvx > MAXV) p.px = p.x - MAXV; else if (pvx < -MAXV) p.px = p.x + MAXV;
+      if (pvy > MAXV) p.py = p.y - MAXV; else if (pvy < -MAXV) p.py = p.y + MAXV;
+    }
+    for (i = 0; i < this.circles.length; i++) {
+      c = this.circles[i];
+      var cvx = c.x - c.px, cvy = c.y - c.py;
+      if (cvx > MAXV) c.px = c.x - MAXV; else if (cvx < -MAXV) c.px = c.x + MAXV;
+      if (cvy > MAXV) c.py = c.y - MAXV; else if (cvy < -MAXV) c.py = c.y + MAXV;
+    }
     for (var it = 0; it < this.iterations; it++) {
       for (i = 0; i < this.beams.length; i++) this.beams[i].solve();
       // ground + cliff-wall collisions
@@ -134,17 +199,14 @@
         if (c.x - c.r < 4) c.x = 4 + c.r;
         if (c.x + c.r > 1276) c.x = 1276 - c.r;
         for (var j = 0; j < this.beams.length; j++) {
-          // wheels roll over rope stays: a rope crossing the cart's path
-          // would act as a wall (it is anchored at both ends), so the
-          // wheels only collide with solid planks, never ropes
           if (this.beams[j].kind !== 'rope') collideCircleBeam(c, this.beams[j], 5);
         }
       }
     }
-    // break over-strained planks after solving
+    // break over-strained planks and steel after solving
     for (i = 0; i < this.beams.length; i++) {
       b = this.beams[i];
-      if (!b.broken && b.kind === 'plank' && b.strain > b.breakAt) {
+      if (!b.broken && (b.kind === 'plank' || b.kind === 'steel') && b.strain > b.breakAt) {
         b.broken = true;
         if (this.onBreak) this.onBreak(b);
       }

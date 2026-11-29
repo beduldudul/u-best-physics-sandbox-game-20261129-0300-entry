@@ -1,7 +1,8 @@
-// Jembatan Runtuh — src/tools.js
-// Toolbar + mouse/keyboard input: Plank, Rope, Eraser, Wrecking Ball,
-// Test Cart (GO), Clear. Dragging with the plank/rope tool draws a beam
-// between two grid-snapped points; beams cost wood from the level budget.
+// Jembatan Runtuh: Badai & Kereta Barang — src/tools.js
+// Toolbar + mouse/keyboard input: Plank, Steel, Rope, Eraser, TNT,
+// Wrecking Ball, Test Train (GO), Clear. Dragging with a beam tool draws
+// a beam between two grid-snapped points; beams cost wood from the level
+// budget (steel costs double). Clicking a TNT charge detonates it.
 (function () {
   'use strict';
   var P = window.JR.Physics;
@@ -57,7 +58,7 @@
         var bm = beams[i];
         if (!bm.broken && ((bm.a === a && bm.b === b) || (bm.a === b && bm.b === a))) return false;
       }
-      var cost = kind === 'rope' ? Math.max(1, Math.ceil(len / 20)) : L.plankCost(a, b);
+      var cost = kind === 'rope' ? Math.max(1, Math.ceil(len / 20)) : L.beamCost(a, b, kind);
       if (game.wood < cost) { game.flash('Kayu habis! Hapus balok atau reset.'); return false; }
       game.world.addBeam(new P.Beam(a, b, kind));
       game.wood -= cost;
@@ -81,23 +82,45 @@
       }
       if (best) {
         best.broken = true;
-        game.wood += Math.max(1, Math.floor(L.plankCost(best.a, best.b) / 2));
+        game.wood += Math.max(1, Math.floor(L.beamCost(best.a, best.b, best.kind) / 2));
         game.updateHud();
       }
     }
 
+    function tntAt(x, y) {
+      // click a live charge to detonate it
+      for (var i = 0; i < game.tnts.length; i++) {
+        var t = game.tnts[i];
+        if (!t.spent && Math.hypot(t.x - x, t.y - y) < 26) {
+          game.detonate(t);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function placeTnt(x, y) {
+      if (game.wood < 6) { game.flash('Butuh 6 kayu untuk TNT!'); return; }
+      game.tnts.push({ x: snap(x), y: snap(y), spent: false });
+      game.wood -= 6;
+      game.updateHud();
+    }
+
     canvas.addEventListener('mousedown', function (e) {
-      if (game.state !== 'build') return;
       var m = mousePos(e);
+      // TNT always detonates on click, in build mode and during a test
+      if (tntAt(m.x, m.y)) return;
+      if (game.state !== 'build') return;
       if (game.tool === 'ball') {
         ballDrag = true;
         if (game.ball) { game.ball.x = m.x; game.ball.y = m.y; game.ball.px = m.x; game.ball.py = m.y; }
         return;
       }
       if (game.tool === 'erase') { eraseAt(m.x, m.y); return; }
-      if (game.tool === 'plank' || game.tool === 'rope') {
+      if (game.tool === 'tnt') { placeTnt(m.x, m.y); return; }
+      if (game.tool === 'plank' || game.tool === 'steel' || game.tool === 'rope') {
         drag = { sx: snap(m.x), sy: snap(m.y), tool: game.tool };
-        game.setGhost(drag.sx, drag.sy, m.x, m.y);
+        game.setGhost(drag.sx, drag.sy, m.x, m.y, drag.tool);
       }
     });
     canvas.addEventListener('mousemove', function (e) {
@@ -107,7 +130,7 @@
         game.ball.px = m.x; game.ball.py = m.y;
         return;
       }
-      if (drag) game.setGhost(drag.sx, drag.sy, snap(m.x), snap(m.y));
+      if (drag) game.setGhost(drag.sx, drag.sy, snap(m.x), snap(m.y), drag.tool);
     });
     window.addEventListener('mouseup', function (e) {
       if (ballDrag) { ballDrag = false; return; }
@@ -135,12 +158,15 @@
 
     window.addEventListener('keydown', function (e) {
       if (e.key === '1') game.setTool('plank');
-      else if (e.key === '2') game.setTool('rope');
-      else if (e.key === '3') game.setTool('erase');
-      else if (e.key === '4') { game.spawnBall(); game.setTool('ball'); }
+      else if (e.key === '2') game.setTool('steel');
+      else if (e.key === '3') game.setTool('rope');
+      else if (e.key === '4') game.setTool('erase');
+      else if (e.key === '5') game.setTool('tnt');
+      else if (e.key === '6') { game.spawnBall(); game.setTool('ball'); }
       else if (e.key === ' ') { e.preventDefault(); game.startTest(); }
       else if (e.key === 'r' || e.key === 'R') game.resetLevel();
       else if (e.key === 'g' || e.key === 'G') { game.spawnBall(); game.setTool('ball'); }
+      else if (e.key === 't' || e.key === 'T') game.detonateAll();
     });
 
     return {

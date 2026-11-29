@@ -1,10 +1,14 @@
-// Jembatan Runtuh — main.ts (Node 22, standard library only)
+// Jembatan Runtuh: Badai & Kereta Barang — main.ts (Node 22, standard library only)
 //
-// The entrypoint for the best-physics-sandbox-game bounty. It hands in
-// this directory's game/ folder (plain static files: game/index.html and
-// its classic <script> files, no library, no network request) plus the
-// 3–4 real screenshots under screenshots/, and writes /output/dossier.json
-// with the vendored make.fun library.
+// The entrypoint for the best-physics-sandbox-game bounty (v2 entry).
+// The v2 game is a bridge-builder sequel: a freight train (locomotive +
+// three coupled wagons carrying spillable crates) crosses a canyon in a
+// thunderstorm, with rising flood water, wind gusts, lightning, quake
+// tremors, steel beams and TNT demolition as new mechanics.
+// It hands in this directory's game/ folder (plain static files:
+// game/index.html and its classic <script> files, no library, no
+// network request) plus the 3–4 real screenshots under screenshots/,
+// and writes /output/dossier.json with the vendored make.fun library.
 //
 // Run locally to check the dossier builds:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
@@ -41,7 +45,7 @@ try {
   writeFileSync(join(out, 'dossier.json'), dossier);
   const shots = readdirSync(join(out, 'screenshots')).filter((f) => !f.startsWith('.'));
   console.log(
-    `Jembatan Runtuh: dossier written to ${join(out, 'dossier.json')} ` +
+    `Jembatan Runtuh: Badai & Kereta Barang: dossier written to ${join(out, 'dossier.json')} ` +
     `(${shots.length} screenshots, ${Buffer.byteLength(dossier)} bytes)`,
   );
 } catch (err) {

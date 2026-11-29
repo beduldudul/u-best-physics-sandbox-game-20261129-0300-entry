@@ -2,27 +2,32 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Jembatan Runtuh — Physics Sandbox</title>
+<title>Jembatan Runtuh: Badai &amp; Kereta Barang — Physics Sandbox</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="wrap">
   <header id="topbar">
-    <div id="title">🌉 Jembatan Runtuh <span class="sub">— bangun jembatan, uji gerobak, hancurkan sendiri</span></div>
+    <div id="title">🌉🚂 Jembatan Runtuh <span class="sub">— Badai &amp; Kereta Barang</span></div>
     <div id="hud">
-      <span id="hud-level">Level 1/3</span>
-      <span id="hud-budget">Kayu: 100</span>
+      <span id="hud-level">Level 1/5</span>
+      <span id="hud-budget">Kayu: 110</span>
       <span id="wood-bar"><span id="wood-fill"></span></span>
+      <span id="hud-crates">Muatan: 6/6</span>
+      <span id="hud-wind">Angin: tenang</span>
+      <span id="hud-flood">Banjir: 0%</span>
     </div>
   </header>
 
   <div id="toolbar">
     <button data-tool="plank" class="active" title="Balok kayu (1)">🪵 Balok</button>
-    <button data-tool="rope" title="Tali penahan (2)">🪢 Tali</button>
-    <button data-tool="erase" title="Hapus balok (3)">🧽 Hapus</button>
-    <button data-tool="ball" title="Bola penghancur (4 / G)">🏀 Bola Penghancur</button>
-    <button data-tool="test" class="go" title="Uji dengan gerobak (Spasi)">▶ Uji Gerobak</button>
+    <button data-tool="steel" title="Balok baja, lebih kuat (2)">🔩 Baja</button>
+    <button data-tool="rope" title="Tali penahan (3)">🪢 Tali</button>
+    <button data-tool="erase" title="Hapus balok (4)">🧽 Hapus</button>
+    <button data-tool="tnt" title="Pasang TNT, klik untuk meledakkan (5 / T)">🧨 TNT</button>
+    <button data-tool="ball" title="Bola penghancur (6 / G)">🏀 Bola Penghancur</button>
+    <button data-tool="test" class="go" title="Uji dengan kereta barang (Spasi)">▶ Uji Kereta</button>
     <button data-tool="clear" title="Bersihkan jembatan">🗑 Bersihkan</button>
     <span id="hud-state">Mode Bangun</span>
   </div>
@@ -31,24 +36,25 @@
     <canvas id="game" width="1280" height="720"></canvas>
     <div id="hud-msg" class="hidden"></div>
     <div id="panel-win" class="panel hidden">
-      <h2>🎉 Jembatan Berhasil!</h2>
+      <h2>🎉 Kereta Sampai!</h2>
       <p id="score-value">0 poin</p>
       <p id="score-detail"></p>
       <button id="btn-next">Level Berikutnya →</button>
     </div>
     <div id="panel-fail" class="panel hidden">
-      <h2>💥 Gerobak Jatuh!</h2>
+      <h2>💥 Kereta Gagal!</h2>
       <p id="fail-reason"></p>
       <button id="btn-reset">Coba Lagi (R)</button>
     </div>
   </div>
 
   <footer id="hintbar">
-    <span id="hud-hint">Bangun jembatan kayu, lalu uji dengan gerobak.</span>
-    <span class="keys">1 Balok · 2 Tali · 3 Hapus · 4 Bola · Spasi Uji · R Reset · Seret mouse untuk membangun</span>
+    <span id="hud-hint">Bangun jembatan, lalu kirim kereta barang melewati badai.</span>
+    <span class="keys">1 Balok · 2 Baja · 3 Tali · 4 Hapus · 5 TNT · 6 Bola · Spasi Uji · R Reset · Seret mouse untuk membangun</span>
   </footer>
 </div>
 <script src="src/physics.js"></script>
+<script src="src/weather.js"></script>
 <script src="src/levels.js"></script>
 <script src="src/render.js"></script>
 <script src="src/tools.js"></script>
