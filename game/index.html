@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Jembatan Runtuh — Physics Sandbox</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap">
+  <header id="topbar">
+    <div id="title">🌉 Jembatan Runtuh <span class="sub">— bangun jembatan, uji gerobak, hancurkan sendiri</span></div>
+    <div id="hud">
+      <span id="hud-level">Level 1/3</span>
+      <span id="hud-budget">Kayu: 100</span>
+      <span id="wood-bar"><span id="wood-fill"></span></span>
+    </div>
+  </header>
+
+  <div id="toolbar">
+    <button data-tool="plank" class="active" title="Balok kayu (1)">🪵 Balok</button>
+    <button data-tool="rope" title="Tali penahan (2)">🪢 Tali</button>
+    <button data-tool="erase" title="Hapus balok (3)">🧽 Hapus</button>
+    <button data-tool="ball" title="Bola penghancur (4 / G)">🏀 Bola Penghancur</button>
+    <button data-tool="test" class="go" title="Uji dengan gerobak (Spasi)">▶ Uji Gerobak</button>
+    <button data-tool="clear" title="Bersihkan jembatan">🗑 Bersihkan</button>
+    <span id="hud-state">Mode Bangun</span>
+  </div>
+
+  <div id="stage">
+    <canvas id="game" width="1280" height="720"></canvas>
+    <div id="hud-msg" class="hidden"></div>
+    <div id="panel-win" class="panel hidden">
+      <h2>🎉 Jembatan Berhasil!</h2>
+      <p id="score-value">0 poin</p>
+      <p id="score-detail"></p>
+      <button id="btn-next">Level Berikutnya →</button>
+    </div>
+    <div id="panel-fail" class="panel hidden">
+      <h2>💥 Gerobak Jatuh!</h2>
+      <p id="fail-reason"></p>
+      <button id="btn-reset">Coba Lagi (R)</button>
+    </div>
+  </div>
+
+  <footer id="hintbar">
+    <span id="hud-hint">Bangun jembatan kayu, lalu uji dengan gerobak.</span>
+    <span class="keys">1 Balok · 2 Tali · 3 Hapus · 4 Bola · Spasi Uji · R Reset · Seret mouse untuk membangun</span>
+  </footer>
+</div>
+<script src="src/physics.js"></script>
+<script src="src/levels.js"></script>
+<script src="src/render.js"></script>
+<script src="src/tools.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
